@@ -86,7 +86,7 @@ actor HealthKitService: HealthProviding {
         return try await withCheckedThrowingContinuation { continuation in
             let query = HKStatisticsQuery(quantityType: type, quantitySamplePredicate: HKQuery.predicateForSamples(withStart: start, end: end),
                                           options: .discreteAverage) { _, result, error in
-                if let error { continuation.resume(throwing: error); return }
+                if let error, !Self.isNoData(error) { continuation.resume(throwing: error); return }
                 let bpm = result?.averageQuantity()?.doubleValue(for: HKUnit.count().unitDivided(by: .minute()))
                 continuation.resume(returning: bpm)
             }
@@ -130,11 +130,18 @@ actor HealthKitService: HealthProviding {
         return try await withCheckedThrowingContinuation { continuation in
             let query = HKStatisticsQuery(quantityType: type, quantitySamplePredicate: HKQuery.predicateForSamples(withStart: start, end: end),
                                           options: .cumulativeSum) { _, result, error in
-                if let error { continuation.resume(throwing: error) }
+                if let error, !Self.isNoData(error) { continuation.resume(throwing: error) }
                 else { continuation.resume(returning: result?.sumQuantity()?.doubleValue(for: unit) ?? 0) }
             }
             store.execute(query)
         }
+    }
+
+    /// A statistics query over a day with no samples fails with `errorNoData`
+    /// instead of returning zero. That is normal (no Watch means no heart rate or
+    /// resting energy), and treating it as a failure aborted every sync.
+    private static func isNoData(_ error: Error) -> Bool {
+        (error as? HKError)?.code == .errorNoData
     }
 
     private static func dayBounds(_ date: Date) -> (Date, Date) {
