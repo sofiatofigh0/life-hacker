@@ -102,12 +102,33 @@ public enum LegacyDemoFixtures {
     public static let workoutReps = 10
 
     /// (steps, activeCalories) for each of the 36 seeded days.
-    public static let activityPairs: Set<ActivityPair> = Set((-35...0).map { offset in
-        ActivityPair(steps: Double(7000 + abs(offset * 379) % 6000),
-                     activeCalories: Double(250 + abs(offset * 31) % 350))
-    })
-    public static let waterLiters: Set<Double> = Set((-35...0).map { Double(14 + abs($0) % 8) / 10 })
-    public static let weightsKG: [Double] = (-35...0).map { 70 + Double($0) * 0.035 }
+    /// Written as explicit steps: as one expression, the mixed Int and Double
+    /// arithmetic is too slow for Xcode's type checker and fails the build.
+    public static let activityPairs: Set<ActivityPair> = {
+        var pairs = Set<ActivityPair>()
+        for offset in -35...0 {
+            let steps: Int = 7000 + abs(offset * 379) % 6000
+            let active: Int = 250 + abs(offset * 31) % 350
+            pairs.insert(ActivityPair(steps: Double(steps), activeCalories: Double(active)))
+        }
+        return pairs
+    }()
+    public static let waterLiters: Set<Double> = {
+        var liters = Set<Double>()
+        for offset in -35...0 {
+            let tenths: Int = 14 + abs(offset) % 8
+            liters.insert(Double(tenths) / 10)
+        }
+        return liters
+    }()
+    public static let weightsKG: [Double] = {
+        var weights: [Double] = []
+        for offset in -35...0 {
+            let delta: Double = Double(offset) * 0.035
+            weights.append(70 + delta)
+        }
+        return weights
+    }()
 
     public struct ActivityPair: Hashable, Sendable {
         public let steps: Double
