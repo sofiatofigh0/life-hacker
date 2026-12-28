@@ -24,6 +24,7 @@ struct SettingsView: View {
             goalSection
             profileSection
             supplementsSection
+            RoutineSettingsSection()
             healthSection
             remindersSection
             dataSection
@@ -180,7 +181,7 @@ struct SettingsView: View {
                 if let cleanupResult { Text(cleanupResult).font(.footnote).foregroundStyle(.secondary) }
             }
         } header: { Text("Your data") } footer: {
-            Text("Export writes every log to a JSON file you can save to Files, AirDrop, or email. Progress photos are listed by filename, not embedded. \"Check for old demo data\" finds rows an earlier build's demo mode wrote into your real records.")
+            Text("Export writes every log, including your routine and its check marks, to a JSON file you can save to Files, AirDrop, or email. Progress photos are listed by filename, not embedded. \"Check for old demo data\" finds rows an earlier build's demo mode wrote into your real records.")
         }
     }
 

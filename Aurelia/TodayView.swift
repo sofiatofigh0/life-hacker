@@ -58,6 +58,7 @@ struct TodayView: View {
             HeaderButton(systemImage: "gearshape", label: "Settings") { showSettings = true }
         } content: {
             completionCard
+            RoutineSummaryCard(date: .now)
             workoutCard
             NavigationLink { FoodView(profile: profile, embedded: true) } label: {
                 card(ChecklistRow(title: "Calories", detail: "\(Int(macros.calories)) / \(profile.calorieTarget) kcal",

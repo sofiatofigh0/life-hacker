@@ -68,6 +68,15 @@ enum ExportService {
             },
             photoSets: try all(PhotoSetEntity.self).map {
                 PhotoSetRecord(date: $0.date, front: $0.front, side: $0.side, back: $0.back, isDemo: $0.isDemo)
+            },
+            routineItems: try all(RoutineItemEntity.self)
+                .sorted { ($0.day, $0.order) < ($1.day, $1.order) }
+                .map {
+                    RoutineItemRecord(day: $0.day, order: $0.order, category: $0.category,
+                                      timeOfDay: $0.timeOfDay, title: $0.title, notes: $0.notes)
+                },
+            routineChecks: try all(RoutineCheckEntity.self).map {
+                RoutineCheckRecord(key: $0.key, day: $0.day, checkedAt: $0.checkedAt)
             })
     }
 

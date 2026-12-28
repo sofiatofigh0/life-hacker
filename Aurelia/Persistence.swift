@@ -28,21 +28,37 @@ enum AureliaSchemaV1: VersionedSchema {
     }
 }
 
+/// Version 2 adds the imported routine plan and its check marks.
+///
+/// Purely additive — two new models, no change to any V1 model — so SwiftData's
+/// lightweight migration carries a V1 store forward. V1 keeps referring to the
+/// same (unchanged) classes, which is what lets SwiftData recognise an existing
+/// store as V1 before migrating it.
+enum AureliaSchemaV2: VersionedSchema {
+    static var versionIdentifier: Schema.Version { Schema.Version(2, 0, 0) }
+
+    static var models: [any PersistentModel.Type] {
+        AureliaSchemaV1.models + [RoutineItemEntity.self, RoutineCheckEntity.self]
+    }
+}
+
 /// The ordered history of schema versions. SwiftData walks this to bring an
 /// older store forward to the current one.
 enum AureliaMigrationPlan: SchemaMigrationPlan {
-    static var schemas: [any VersionedSchema.Type] { [AureliaSchemaV1.self] }
+    static var schemas: [any VersionedSchema.Type] { [AureliaSchemaV1.self, AureliaSchemaV2.self] }
 
-    /// One stage per version-to-version hop. Empty while there is only V1.
-    static var stages: [MigrationStage] { [] }
+    /// One stage per version-to-version hop.
+    static var stages: [MigrationStage] {
+        [.lightweight(fromVersion: AureliaSchemaV1.self, toVersion: AureliaSchemaV2.self)]
+    }
 }
 
 enum Persistence {
-    static let schema = Schema(versionedSchema: AureliaSchemaV1.self)
+    static let schema = Schema(versionedSchema: AureliaSchemaV2.self)
 
     /// A human-readable version string, recorded in every export.
     static var schemaVersionString: String {
-        let v = AureliaSchemaV1.versionIdentifier
+        let v = AureliaSchemaV2.versionIdentifier
         return "\(v.major).\(v.minor).\(v.patch)"
     }
 

@@ -109,7 +109,9 @@ The profile has always stored metric and had a units picker, but almost no scree
 | # | Item | Why deferred |
 |---|---|---|
 | X13 | **Swift 6 language mode.** The project is on Swift 5 mode. | Moving to 6 surfaces strict-concurrency diagnostics across SwiftData/HealthKit/AVFoundation code. Worth doing once the app is stable on device, not while it is still getting its first builds. |
-| X14 | **Schema V2**: drop `AppProfile.demoMode` (unused since demo mode moved to UserDefaults); add explicit inverse relationships. | Any schema change should be the first real exercise of the migration plan, done deliberately with a backup taken first. Not worth the risk for a dead column. |
+| X14 | **Schema V3**: drop `AppProfile.demoMode` (unused since demo mode moved to UserDefaults); add explicit inverse relationships. | V2 (the routine models) is purely additive and is the first real exercise of the migration plan. Prove it on a device first, with an export taken beforehand, then make the riskier changes. |
+| X19 | **Routine tasks feeding other logs**: checking a cardio task does not log a workout, and meal tasks are not food entries. | The CSV has no macros or durations in structured form. Parsing them out of free text would guess. A "log this as a workout" action on cardio tasks is the natural next step. |
+| X20 | **Routine reminders** at each time of day. | Needs a time for each slot ("After lunch" has none). Notifications are already wired for the weekly photo, so this is mostly a settings design question. |
 | X15 | **`@Query` with predicates instead of filtering in memory.** Every screen fetches all rows and filters by date. | Fine at personal scale (thousands of rows). Revisit if the calendar gets slow after a year of data. |
 | X16 | **Today does not roll over at midnight** while open. | Cosmetic; force-quit or switch tabs. |
 | X17 | **Nutrition proxy hardening** (rate limiting, auth) before any public use. | The Supabase function is intentionally open for a single user. |

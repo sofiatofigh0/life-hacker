@@ -139,6 +139,7 @@ struct DayDetailView: View {
                 }
                 Button("Add workout for this day") { addWorkout = true }
             }
+            RoutineDaySection(date: date)
             Section("Nutrition") {
                 if dayLogs.isEmpty { Text("Nothing logged").foregroundStyle(.secondary) }
                 ForEach(dayLogs) { entry in

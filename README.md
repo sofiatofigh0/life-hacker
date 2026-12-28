@@ -8,11 +8,12 @@ and sage interface is designed as a calm daily command center — not a gamified
 
 | Layer | State | Verified how |
 |---|---|---|
-| `WellnessCore` business logic, unit handling, export format | Working | `swift test` — 28/28 pass |
+| `WellnessCore` business logic, unit handling, export format, routine CSV parser | Working | `swift test` — 44/44 pass |
 | SwiftUI app sources | Parse clean, Swift 5 mode | `swiftc -parse` on every file |
 | Xcode project, scheme, asset catalog | Present and internally consistent | reference-integrity check |
 | Simulator build | Succeeded once (before the audit rewrite) | Xcode 26 on a Mac |
 | Audit rewrite type-checked on the iOS SDK | **Not yet** | next ⌘R on the Mac |
+| Routine feature and schema V2 migration | Parse clean; parser tested against a real 2,204-task plan | first launch on the Mac — take an export first |
 
 The app has been through a full-screen audit (see [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md) for the register).
 The audit rewrote most of the view layer; it parses cleanly but the next ⌘R is its first real type check.
@@ -36,6 +37,10 @@ Expect a round of diagnostics, as with every change so far.
 - **Demo mode** runs against a separate in-memory store with a generated five-week history. Your own
   records are never modified by it. Settings can also scan for — and remove — fixtures that an earlier
   build's demo mode wrote into the real database.
+- **Routine**: import a dated daily checklist from CSV (skincare, oral care, meals, cardio, check-ins…).
+  Today shows the day's progress and next task; tapping it opens the day grouped by time of day, with
+  arrows to move between days. The calendar's day detail links to the same list. Re-importing an
+  edited file keeps the check marks of unchanged tasks. See [Routine CSV](#routine-csv).
 - Versioned SwiftData schema with a migration plan, a store that never self-deletes on failure, and a
   JSON export of every record from Settings.
 
@@ -68,6 +73,10 @@ Expect a round of diagnostics, as with every change so far.
 10. If you turned on demo mode in a build before September 2026, run Settings → **Your data →
     Check for old demo data** once. It finds the fixtures that build wrote into your real records and
     removes them on confirmation.
+
+11. Routine: AirDrop or save the CSV to Files on the phone, then Settings → **Routine → Import routine
+    (CSV)**. Before the first launch of the build that adds routines, run **Export all data (JSON)** on
+    the old build: it is the first real schema migration (V1 → V2).
 
 ### Free Apple ID caveats
 
@@ -107,6 +116,31 @@ The Edge Function is the only component that sees the USDA secret. No HealthKit 
    when it is absent — food *search* simply reports itself unavailable while manual foods, cached foods,
    and barcode lookup keep working.
 
+## Routine CSV
+
+One row per task. Columns can be in any order and extra columns are ignored:
+
+| Column | Example | Notes |
+|---|---|---|
+| `date` | `2027-01-01` | YYYY-MM-DD. A plan day is a calendar day, so it never shifts with time zones. |
+| `category` | `Oral care` | Shown as a small label on the task. |
+| `time_of_day` | `After breakfast` | Groups the day. Known slots (On waking … Evening, Bedtime) are put in day order even if the file is not; unknown slots keep their place after the slot before them. |
+| `title` | `Brush for 2 minutes` | Required. |
+| `notes` | `Soft brush, fluoride paste.` | Optional. Two lines show; tap to expand. |
+
+Quoted fields, commas and line breaks inside quotes, CRLF endings, and a UTF-8 byte-order mark are all
+handled. An import replaces the whole plan. A check mark belongs to the task (date + category + time +
+title), not the row, so editing notes or reordering rows keeps it. The file is read on the phone and
+stored only in the local database. Keep personal plans out of this repository: `*.csv` is git-ignored.
+To check a plan file against the parser without adding it to the repository:
+
+```bash
+ROUTINE_CSV=/path/to/plan.csv swift test --filter RoutineTests
+```
+
+The routine does not change the daily completion score. That score's weights are fixed and tested, and a
+20-task checklist would swamp them.
+
 ## Privacy and offline behavior
 
 SwiftData stores personal logs locally. Progress images are copied to the app's private Documents directory.
@@ -127,7 +161,7 @@ swift test
 
 Covers conversions, goals, no-eat-back behavior, food-by-weight macro math, completion scoring, template
 history snapshots, meal totals, trends, overrides, mocks, unit-aware display, meal inference, the JSON
-export format, and the legacy demo-fixture matching.
+export format, the legacy demo-fixture matching, and the routine CSV parser and day ordering.
 
 On macOS, the app/unit build:
 

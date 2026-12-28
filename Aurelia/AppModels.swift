@@ -77,6 +77,26 @@ import SwiftData
 }
 @Model final class PhotoSetEntity { var date: Date; var front: String; var side: String; var back: String; var isDemo: Bool; init(date: Date = .now, front: String, side: String, back: String, isDemo: Bool = false) { self.date = date; self.front = front; self.side = side; self.back = back; self.isDemo = isDemo } }
 
+/// One task of an imported routine plan (see `RoutineCSV`). The whole plan is
+/// replaced on every import; check marks live in `RoutineCheckEntity`, keyed by
+/// task rather than by row, so they survive a re-import of an edited file.
+@Model final class RoutineItemEntity {
+    var day: Int; var order: Int; var category: String; var timeOfDay: String; var title: String; var notes: String
+    init(_ item: RoutineItem) {
+        day = item.day; order = item.order; category = item.category
+        timeOfDay = item.timeOfDay; title = item.title; notes = item.notes
+    }
+    var value: RoutineItem {
+        RoutineItem(day: day, order: order, category: category, timeOfDay: timeOfDay, title: title, notes: notes)
+    }
+}
+/// A routine task marked done. `day` duplicates the yyyymmdd inside `key` so a
+/// screen can fetch one day's marks without scanning them all.
+@Model final class RoutineCheckEntity {
+    var key: String; var day: Int; var checkedAt: Date
+    init(key: String, day: Int, checkedAt: Date = .now) { self.key = key; self.day = day; self.checkedAt = checkedAt }
+}
+
 enum SeedData {
     static let exercises: [(String, String, [String])] = [
         ("Hip Thrust", "Glute-focused hip extension.", ["Keep ribs stacked", "Pause at full extension"]),
