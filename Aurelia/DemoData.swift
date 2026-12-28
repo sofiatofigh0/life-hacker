@@ -96,7 +96,35 @@ enum DemoData {
             }
         }
 
+        seedRoutine(into: context, today: today, calendar: calendar)
         try? context.save()
+    }
+
+    /// A short, generic daily routine for the demo: five past weeks mostly
+    /// checked off, today partly done, and the coming week planned. Never the
+    /// user's own imported plan, which lives only in the real store.
+    @MainActor
+    private static func seedRoutine(into context: ModelContext, today: Date, calendar: Calendar) {
+        let tasks: [(String, String, String, String)] = [
+            ("Hydration", "On waking", "Glass of water", "A full glass before coffee."),
+            ("Oral care", "Morning", "Brush for 2 minutes", "Soft brush and fluoride toothpaste. Spit, don't rinse."),
+            ("Skincare", "Morning", "Moisturiser and SPF", "Fragrance-free cream, then SPF 30+ on exposed skin."),
+            ("Movement", "After lunch", "Walk · 10 min", "An easy walk after eating. It counts toward your steps."),
+            ("Recovery", "Evening", "Stretch · 10 min", "Hips, hamstrings and upper back. Breathe slowly."),
+            ("Check-in", "Evening", "Daily log", "Note energy, sleep and anything that felt off today."),
+            ("Oral care", "Bedtime", "Floss and brush", "Floss gently, then brush for 2 minutes."),
+        ]
+        var rng = SeededGenerator(seed: 11)
+        for offset in -35...6 {
+            guard let date = calendar.date(byAdding: .day, value: offset, to: today) else { continue }
+            let day = RoutineDay.number(for: date, calendar: calendar)
+            for (order, task) in tasks.enumerated() {
+                let item = RoutineItem(day: day, order: order, category: task.0, timeOfDay: task.1, title: task.2, notes: task.3)
+                context.insert(RoutineItemEntity(item))
+                let done = offset < 0 ? rng.next() % 6 != 0 : (offset == 0 && order < 2)
+                if done { context.insert(RoutineCheckEntity(key: item.key, day: day, checkedAt: date)) }
+            }
+        }
     }
 
     /// Deterministic so the demo looks the same every launch.

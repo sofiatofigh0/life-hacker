@@ -5,3 +5,5 @@ xcuserdata/
 Config/Secrets.xcconfig
 .env
 supabase/.temp/
+# Routine plans hold personal health details: import them on the phone, never commit them.
+*.csv

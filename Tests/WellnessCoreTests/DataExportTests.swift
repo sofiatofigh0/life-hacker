@@ -77,6 +77,29 @@ final class DataExportTests: XCTestCase {
         XCTAssertEqual(restored.formatVersion, AureliaExport.currentFormatVersion)
     }
 
+    func testRoutineRoundTripsAndCounts() throws {
+        var export = sample()
+        export.routineItems = [RoutineItemRecord(day: 20270101, order: 0, category: "Oral care", timeOfDay: "Morning",
+                                                 title: "Brush for 2 minutes", notes: "Soft brush, fluoride paste.")]
+        export.routineChecks = [RoutineCheckRecord(key: "20270101|Oral care|Morning|Brush for 2 minutes", day: 20270101,
+                                                   checkedAt: Date(timeIntervalSince1970: 1_798_790_400))]
+        let data = try AureliaExport.makeEncoder().encode(export)
+        let restored = try AureliaExport.makeDecoder().decode(AureliaExport.self, from: data)
+        XCTAssertEqual(restored, export)
+        XCTAssertEqual(restored.recordCount, 13)
+    }
+
+    func testExportWrittenBeforeRoutinesStillDecodes() throws {
+        // Remove the routine keys entirely, as a file from an older build would have them.
+        let data = try AureliaExport.makeEncoder().encode(AureliaExport(schemaVersion: "1.0.0"))
+        var object = try JSONSerialization.jsonObject(with: data) as! [String: Any]
+        object.removeValue(forKey: "routineItems"); object.removeValue(forKey: "routineChecks")
+        let old = try JSONSerialization.data(withJSONObject: object)
+        let restored = try AureliaExport.makeDecoder().decode(AureliaExport.self, from: old)
+        XCTAssertNil(restored.routineItems)
+        XCTAssertEqual(restored.recordCount, 0)
+    }
+
     func testEmptyExportEncodes() throws {
         let empty = AureliaExport(schemaVersion: "1.0.0")
         let data = try AureliaExport.makeEncoder().encode(empty)

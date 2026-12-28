@@ -26,6 +26,9 @@ public struct AureliaExport: Codable, Equatable, Sendable {
     public var weights: [WeightRecord]
     public var activity: [ActivityRecord]
     public var photoSets: [PhotoSetRecord]
+    /// Optional so exports written before routines existed still decode.
+    public var routineItems: [RoutineItemRecord]?
+    public var routineChecks: [RoutineCheckRecord]?
 
     public init(formatVersion: Int = AureliaExport.currentFormatVersion,
                 exportedAt: Date = .now,
@@ -40,7 +43,9 @@ public struct AureliaExport: Codable, Equatable, Sendable {
                 supplementChecks: [SupplementCheckRecord] = [],
                 weights: [WeightRecord] = [],
                 activity: [ActivityRecord] = [],
-                photoSets: [PhotoSetRecord] = []) {
+                photoSets: [PhotoSetRecord] = [],
+                routineItems: [RoutineItemRecord]? = nil,
+                routineChecks: [RoutineCheckRecord]? = nil) {
         self.formatVersion = formatVersion
         self.exportedAt = exportedAt
         self.schemaVersion = schemaVersion
@@ -55,13 +60,17 @@ public struct AureliaExport: Codable, Equatable, Sendable {
         self.weights = weights
         self.activity = activity
         self.photoSets = photoSets
+        self.routineItems = routineItems
+        self.routineChecks = routineChecks
     }
 
     /// Total rows in the export, for the confirmation the app shows the user.
     public var recordCount: Int {
-        (profile == nil ? 0 : 1) + templates.count + workouts.count + foods.count + foodLogs.count
+        let core = (profile == nil ? 0 : 1) + templates.count + workouts.count + foods.count + foodLogs.count
             + water.count + supplements.count + supplementChecks.count + weights.count
             + activity.count + photoSets.count
+        let routine: Int = (routineItems?.count ?? 0) + (routineChecks?.count ?? 0)
+        return core + routine
     }
 
     /// The encoder every export is written with. Dates are ISO 8601 so the file
@@ -184,4 +193,19 @@ public struct PhotoSetRecord: Codable, Equatable, Sendable {
     public init(date: Date, front: String, side: String, back: String, isDemo: Bool) {
         self.date = date; self.front = front; self.side = side; self.back = back; self.isDemo = isDemo
     }
+}
+
+/// A task from an imported routine plan. `day` is yyyymmdd, as in `RoutineItem`.
+public struct RoutineItemRecord: Codable, Equatable, Sendable {
+    public var day: Int, order: Int, category: String, timeOfDay: String, title: String, notes: String
+    public init(day: Int, order: Int, category: String, timeOfDay: String, title: String, notes: String) {
+        self.day = day; self.order = order; self.category = category
+        self.timeOfDay = timeOfDay; self.title = title; self.notes = notes
+    }
+}
+
+/// A completed routine task, matched to its item by `RoutineItem.key`.
+public struct RoutineCheckRecord: Codable, Equatable, Sendable {
+    public var key: String, day: Int, checkedAt: Date
+    public init(key: String, day: Int, checkedAt: Date) { self.key = key; self.day = day; self.checkedAt = checkedAt }
 }
