@@ -66,11 +66,14 @@ public struct AureliaExport: Codable, Equatable, Sendable {
 
     /// Total rows in the export, for the confirmation the app shows the user.
     public var recordCount: Int {
-        let core = (profile == nil ? 0 : 1) + templates.count + workouts.count + foods.count + foodLogs.count
-            + water.count + supplements.count + supplementChecks.count + weights.count
-            + activity.count + photoSets.count
-        let routine: Int = (routineItems?.count ?? 0) + (routineChecks?.count ?? 0)
-        return core + routine
+        // Summed from a typed array: as one long expression this takes seconds to
+        // type-check and can fail the build in Xcode.
+        let counts: [Int] = [
+            profile == nil ? 0 : 1, templates.count, workouts.count, foods.count, foodLogs.count,
+            water.count, supplements.count, supplementChecks.count, weights.count,
+            activity.count, photoSets.count, routineItems?.count ?? 0, routineChecks?.count ?? 0,
+        ]
+        return counts.reduce(0, +)
     }
 
     /// The encoder every export is written with. Dates are ISO 8601 so the file
