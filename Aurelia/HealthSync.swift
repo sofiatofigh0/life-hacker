@@ -1,4 +1,5 @@
 import Foundation
+import HealthKit
 import Observation
 import SwiftData
 
@@ -72,7 +73,20 @@ final class HealthSync {
             lastError = nil
             if receivedAnything { hasEverReceivedData = true }
         } catch {
-            lastError = error.localizedDescription
+            lastError = Self.message(for: error)
+        }
+    }
+
+    private static func message(for error: Error) -> String {
+        switch (error as? HKError)?.code {
+        case .errorAuthorizationNotDetermined?:
+            return "Aurelia has not been given access yet. Tap Connect Apple Health."
+        case .errorAuthorizationDenied?:
+            return "Access was turned off. Open the Health app → your profile → Apps → Aurelia and turn the categories on."
+        case .errorDatabaseInaccessible?:
+            return "Health data is locked while the phone is locked. Unlock it and tap Refresh now."
+        default:
+            return error.localizedDescription
         }
     }
 
