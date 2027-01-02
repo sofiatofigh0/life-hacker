@@ -4,11 +4,75 @@ This is the register from the full-app audit. Everything here was found by readi
 tracing every data flow; the items marked **fixed** shipped in the audit commit, and the rest are
 deliberately deferred with the reason. Severity is about impact on a person using the app daily.
 
-Status of verification: the audit fixes parse cleanly and the pure-logic layer passes 28 tests on Linux.
-They have **not** been type-checked against the iOS SDK or run on a device — that happens on the Mac.
-Expect a round of compiler diagnostics on the first ⌘R, as with every previous change.
+Status of verification: every Swift file parses cleanly in Swift 5 mode and the pure-logic layer passes
+49 tests on Linux. Changes have **not** been type-checked against the iOS SDK or run on a device — that
+happens on the Mac. Expect a round of compiler diagnostics on the first ⌘R, as with every previous change.
+
+The product-review pass (see [`PRODUCT_REVIEW.md`](PRODUCT_REVIEW.md)) is the most recent set of changes
+and includes the first real schema migration (V1 → V2).
 
 ---
+
+## Added after TestFlight
+
+| # | Item |
+|---|---|
+| T1 | **Reminders.** Schema V5 adds `ReminderEntity` (a new table only). Settings → Reminders → "Supplements, water, and custom reminders": one nudge per supplement (picked from your list), a water schedule (from / until / every N hours, shown as a count of firings), or anything else; every day or chosen weekdays; enable/disable per row. Notifications are rebuilt from the stored rows on every launch and carried by export/restore. |
+| T2 | **Past days.** Calendar → day detail now has Supplements (tick per supplement, stamped at noon that day) and Water (quick-adds and undo) alongside food, workouts and weight. |
+
+## Added in the next-steps pass
+
+| # | Item |
+|---|---|
+| N1 | **Large text.** The set row, session summary, food totals, week rows and rest bar switch to stacked layouts at accessibility text sizes (`AdaptiveStack`). Still needs a look on a device at the largest sizes (X3 remains open for that check). |
+| N2 | **Dark mode.** The palette is adaptive: a deep warm ground, lifted cards, lighter sage. Settings → Appearance: Match iPhone / Light / Dark. Closes X1 pending a look on a real screen. |
+| N3 | **Supersets.** Schema V4 adds `SessionExerciseEntity.supersetGroup`. In a session: "Superset with next" / "Leave superset" under each exercise, an A/B tag in the header, and ticking a set in a superset skips the rest timer and points to the partner. Repeat copies the grouping; export/restore carry it. |
+| N4 | **Apple Health workout import.** Schema V4 adds `WorkoutEntity.externalID`. Sync imports Watch / Health workouts from the last 14 days once each, skipping any within 90 minutes of a hand-logged session; deleting an imported one keeps it out. Toggle in Settings → Apple Health. Closes X4. |
+| N5 | Exercise demonstration media: **not built**, by request. The exercise page keeps the YouTube search link (X11 stays open). |
+
+## Added in the polish pass
+
+| # | Item |
+|---|---|
+| Q1 | **Design tokens** (`Theme` in `DesignSystem.swift`): spacing, radii, hairline, shadow. Cards and header buttons use a hairline edge and a softer shadow; tab roots render lazily. Launch screen matches the cream ground. |
+| Q2 | **Every save reports failure.** `ModelContext.commit()` replaces 56 silent `try? save()` calls; a failed save logs (os.Logger) and shows a toast. |
+| Q3 | **Toasts** confirm the actions that matter: food logged (with kcal), saved meal, copy yesterday, entry updated, workout saved (duration, volume), cardio saved, weight saved, photos saved, export ready, targets recalculated, program day added, food deleted. |
+| Q4 | **Undo instead of a dialog** for removing a logged food (Food tab, day detail, entry editor). |
+| Q5 | **Empty states** with a way in: Food (empty day: Add food / Copy yesterday), Workout (no sessions: Set up schedule). One `EmptyStateCard` component. |
+| Q6 | **Onboarding validation**: Continue is disabled until height and both weights are entered, and until calories (≥ 800), protein, steps and water have values, with a hint explaining why. No supplements are pre-filled. |
+| Q7 | Photo import errors are reported instead of swallowed. |
+
+## Added after the product-review pass
+
+| # | Item |
+|---|---|
+| P1 | **Schema V3.** `TemplateEntity` gains per-exercise `setCounts` and `repRanges` (parallel to `exerciseNames`, edited through helpers). V2's template shape is frozen in `Persistence.swift`; lightweight stage V2 → V3. |
+| P2 | **Programs.** `ProgramCatalog` (WellnessCore) holds the five-day glutes-and-posture plan. Workout → Weekly schedule → Programs adds any day, or all five, as editable templates with the plan's sets and rep ranges and a suggested weekday. |
+| P3 | Exercise library: new **Mobility & posture** group (wall slides, doorway pec stretch, chin tucks, hip hinge, cat-cow, thoracic rotation, hip flexor / 90-90 / hamstring stretches, glute activation) and the plan's missing lifts (cable Y-raise, band external rotation, arm circles, neutral-grip pulldown, cross-body triceps extension, single-leg leg press, cable RDL, cable diagonal kickback, glute-biased back extension, glute bridge pulse). |
+| P4 | Exercise page: **Watch a demonstration** opens a YouTube search for the exercise. The app ships no video: licensed demonstration clips are still X11. |
+| P5 | Apple Health: Settings now reports *why* it looks disconnected — the permission sheet never shown (build lacks the HealthKit capability), permission granted but no data (categories off in the Health app), or the real error — with an "Open the Health app" button. |
+
+## Added in the product-review pass
+
+| # | Item |
+|---|---|
+| R1 | **Schema V2.** `SetEntity` gains `completed`, `isWarmup`, `rpe`; `SessionExerciseEntity` gains `notes`; explicit inverse relationships; `AppProfile.demoMode` dropped. V1 is frozen in `Persistence.swift` and a lightweight stage migrates on first launch. Closes X14. |
+| R2 | Strength sessions: set completion, rest timer with notification, previous-performance placeholders, PR badge, warm-up/RPE, per-exercise notes, session summary, finish that records duration and prunes empty sets, repeat any workout, exercise history chart. |
+| R3 | Food: edit a logged entry (closes X8), quick add, add-and-log-another, copy yesterday, saved meals (closes X7). |
+| R4 | Today: greeting, remaining framing, streak, progress bars, midnight rollover (closes X16). |
+| R5 | Progress: week-vs-last-week card; photo set management with file deletion (closes X9). |
+| R6 | Settings: workout-day and evening reminders, rest-timer defaults, supplement reorder (closes X12), version footer. Store-failure banner gains "Start fresh". |
+| R7 | `DailyScoreIndex` in WellnessCore buckets logs by day once; Today and the calendar score days from it (closes X15 for the two screens that mattered). |
+
+## Added after the audit
+
+| # | Item |
+|---|---|
+| A1 | Exercise library grown from 13 to ~170 entries across 12 muscle groups and 8 equipment types, with form cues. Kept as code (`ExerciseCatalog`) and upserted by name on launch — no schema change, custom exercises untouched. Picker groups by muscle group with an equipment filter. |
+| A2 | Built-in food staples (~130 whole foods and common items, per 100 g with typical servings) seeded insert-only, so "chicken" or "rice" works offline. Browse by category from Add Food. |
+| A3 | Food Library screen: browse, search (name, brand, barcode), favorite, edit, delete every saved food. Scanned products accumulate here and the scanner checks it before going online. |
+| A4 | Barcode lookup falls back to USDA branded foods via the nutrition proxy (`/barcode`) when Open Food Facts has no nutrition data. Optional; needs the proxy configured. |
+| A5 | **Restore from backup** (Settings → Your data). Replace-only, with a count-and-date confirmation. Custom exercises are now included in exports. |
 
 ## Fixed in the audit
 
@@ -86,7 +150,7 @@ The profile has always stored metric and had a units picker, but almost no scree
 
 | # | Item | Why deferred |
 |---|---|---|
-| X1 | **Dark mode palette.** | The app is light-only for now. Doing dark properly means a second palette designed and checked on a real screen, not guessed from Linux. |
+| ~~X1~~ | Dark mode palette. | **Done** (N2); check it on a real screen. |
 | X2 | **Accessibility pass** (VoiceOver labels on the ring and calendar cells, Dynamic Type at the largest sizes, reduced motion). | Labels were added where obvious, but a real pass needs VoiceOver running. |
 | X3 | **Layout at the largest text sizes.** The dense checklist rows will wrap awkwardly at accessibility sizes. | Same — needs a device. |
 
@@ -94,26 +158,26 @@ The profile has always stored metric and had a units picker, but almost no scree
 
 | # | Item | Why deferred |
 |---|---|---|
-| X4 | **Import Apple Health workouts** (Apple Watch sessions) and de-duplicate against manual logs. | Read authorization is already requested. The hard part is de-duplication rules (a Watch "Traditional Strength Training" vs. the app's logged session at the same time) and that deserves its own design. |
+| ~~X4~~ | Import Apple Health workouts. | **Done** (N4) with a 90-minute rule against hand-logged sessions and a tombstone for deletions. |
 | X5 | **Background Health delivery** (`HKObserverQuery` + background delivery) so steps update without opening the app. | Requires the Background Modes capability and careful battery behaviour. Foreground sync on launch/return covers daily use. |
-| X6 | **Restore from a JSON export.** | Export exists; import is the inverse but needs conflict rules (merge vs. replace) and a UI. The file format is versioned to make this possible. |
-| X7 | **Saved meals UI.** `SavedMealEntity` and totals exist in the model; there is no screen. | Real feature, not a fix. |
-| X8 | **Edit a logged food's amount** in place. | Today you remove and re-add. Small, but touches the food-log snapshot design. |
-| X9 | **Delete or replace a photo set**, and export photos. | Photo files are managed by filename; deletion needs to remove the files too. |
+| ~~X7~~ | Saved meals UI. | **Done** in the product-review pass (R3). |
+| ~~X8~~ | Edit a logged food's amount in place. | **Done** (R3): macros rescale from the ratio they were logged at. |
+| ~~X9~~ | Delete a photo set. | **Done** (R5): Progress → Manage removes the row and the three files. Photo export is still open. |
 | X10 | **Food amounts in ounces** for imperial users. | Nutrition data is per 100 g everywhere; a display-only oz conversion is straightforward but needs the serving UI reworked. |
+| X19 | **Merge on restore.** Restore is replace-only. | Merge needs duplicate rules per record type; replace is predictable and covers the backup use case. |
 | X11 | **Exercise demonstration media.** | Needs licensed assets. |
-| X12 | **Reorder supplements** (drag). Order is stored; there is no reorder control. | Trivial once the list is in edit mode; skipped to keep Settings simple. |
+| ~~X20~~ | Supersets. | **Done** (N3). |
+| X21 | **Adaptive calorie targets** from intake and weight trend (MacroFactor-style). | Needs 2–3 weeks of consistent logs to be meaningful and a careful explanation in the UI. |
+| ~~X12~~ | Reorder supplements. | **Done** (R6). |
 
 ### Engineering
 
 | # | Item | Why deferred |
 |---|---|---|
 | X13 | **Swift 6 language mode.** The project is on Swift 5 mode. | Moving to 6 surfaces strict-concurrency diagnostics across SwiftData/HealthKit/AVFoundation code. Worth doing once the app is stable on device, not while it is still getting its first builds. |
-| X14 | **Schema V3**: drop `AppProfile.demoMode` (unused since demo mode moved to UserDefaults); add explicit inverse relationships. | V2 (the routine models) is purely additive and is the first real exercise of the migration plan. Prove it on a device first, with an export taken beforehand, then make the riskier changes. |
-| X19 | **Routine tasks feeding other logs**: checking a cardio task does not log a workout, and meal tasks are not food entries. | The CSV has no macros or durations in structured form. Parsing them out of free text would guess. A "log this as a workout" action on cardio tasks is the natural next step. |
-| X20 | **Routine reminders** at each time of day. | Needs a time for each slot ("After lunch" has none). Notifications are already wired for the weekly photo, so this is mostly a settings design question. |
-| X15 | **`@Query` with predicates instead of filtering in memory.** Every screen fetches all rows and filters by date. | Fine at personal scale (thousands of rows). Revisit if the calendar gets slow after a year of data. |
-| X16 | **Today does not roll over at midnight** while open. | Cosmetic; force-quit or switch tabs. |
+| ~~X14~~ | Schema V2. | **Done** (R1), once there was a feature that needed it. The banner's "Start fresh" is the escape hatch if the migration fails. |
+| X15 | **`@Query` with predicates instead of filtering in memory.** Every screen fetches all rows and filters by date. | Today and the calendar now score from a per-day index built once per render (R7). Predicates are still worth doing for the day-detail and food screens if they slow down after a year of data. |
+| ~~X16~~ | Today does not roll over at midnight. | **Done** (R4). |
 | X17 | **Nutrition proxy hardening** (rate limiting, auth) before any public use. | The Supabase function is intentionally open for a single user. |
 | X18 | **Unit tests for SwiftData-backed logic** (sync upserts, demo cleanup, export mapping) via an in-memory container in the `AureliaTests` target. | These need the iOS SDK; they belong on the Mac, run with ⌘U. |
 
@@ -122,3 +186,12 @@ The profile has always stored metric and had a units picker, but almost no scree
 ## How to report the next round
 
 Paste the red errors from ⌘5 (Issue Navigator) — text is better than screenshots. For behaviour issues, say which tab, what you did, what you expected, and whether demo mode was on.
+
+### Routine (schema V6)
+
+| Item | Status |
+|---|---|
+| Checking a cardio task does not log a workout; meal tasks are not food entries. | Deferred: the CSV has no structured macros or durations. A "log this as a workout" action is the natural next step. |
+| Reminders per time of day. | Deferred: slots like "After lunch" have no clock time. |
+| V5 → V6 migration | Additive (two new models), lightweight. Not yet run on a device: export a backup first. |
+

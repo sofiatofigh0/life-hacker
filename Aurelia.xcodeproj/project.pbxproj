@@ -26,8 +26,19 @@
 		A1B2C3D0000000000000A107 /* HealthSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D0000000000000B107 /* HealthSync.swift */; };
 		A1B2C3D0000000000000A108 /* DemoData.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D0000000000000B108 /* DemoData.swift */; };
 		A1B2C3D0000000000000A109 /* Presentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D0000000000000B109 /* Presentation.swift */; };
-		A1B2C3D0000000000000A10A /* RoutineViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D0000000000000B10A /* RoutineViews.swift */; };
-		A1B2C3D0000000000000A10B /* Routine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D0000000000000B10B /* Routine.swift */; };
+		A1B2C3D0000000000000A116 /* RoutineViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D0000000000000B116 /* RoutineViews.swift */; };
+		A1B2C3D0000000000000A117 /* Routine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D0000000000000B117 /* Routine.swift */; };
+		A1B2C3D0000000000000A10A /* ImportService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D0000000000000B10A /* ImportService.swift */; };
+		A1B2C3D0000000000000A10B /* FoodLibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D0000000000000B10B /* FoodLibraryView.swift */; };
+		A1B2C3D0000000000000A10C /* ExerciseCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D0000000000000B10C /* ExerciseCatalog.swift */; };
+		A1B2C3D0000000000000A10D /* FoodCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D0000000000000B10D /* FoodCatalog.swift */; };
+		A1B2C3D0000000000000A10E /* RestTimer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D0000000000000B10E /* RestTimer.swift */; };
+		A1B2C3D0000000000000A10F /* FoodTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D0000000000000B10F /* FoodTools.swift */; };
+		A1B2C3D0000000000000A110 /* Insights.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D0000000000000B110 /* Insights.swift */; };
+		A1B2C3D0000000000000A111 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D0000000000000B111 /* PrivacyInfo.xcprivacy */; };
+		A1B2C3D0000000000000A112 /* ProgramCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D0000000000000B113 /* ProgramCatalog.swift */; };
+		A1B2C3D0000000000000A113 /* DesignSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D0000000000000B114 /* DesignSystem.swift */; };
+		A1B2C3D0000000000000A114 /* Reminders.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D0000000000000B115 /* Reminders.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -66,8 +77,20 @@
 		A1B2C3D0000000000000B107 /* HealthSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthSync.swift; sourceTree = "<group>"; };
 		A1B2C3D0000000000000B108 /* DemoData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoData.swift; sourceTree = "<group>"; };
 		A1B2C3D0000000000000B109 /* Presentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Presentation.swift; sourceTree = "<group>"; };
-		A1B2C3D0000000000000B10A /* RoutineViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoutineViews.swift; sourceTree = "<group>"; };
-		A1B2C3D0000000000000B10B /* Routine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Routine.swift; sourceTree = "<group>"; };
+		A1B2C3D0000000000000B116 /* RoutineViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoutineViews.swift; sourceTree = "<group>"; };
+		A1B2C3D0000000000000B117 /* Routine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Routine.swift; sourceTree = "<group>"; };
+		A1B2C3D0000000000000B10A /* ImportService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImportService.swift; sourceTree = "<group>"; };
+		A1B2C3D0000000000000B10B /* FoodLibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FoodLibraryView.swift; sourceTree = "<group>"; };
+		A1B2C3D0000000000000B10C /* ExerciseCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseCatalog.swift; sourceTree = "<group>"; };
+		A1B2C3D0000000000000B10D /* FoodCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FoodCatalog.swift; sourceTree = "<group>"; };
+		A1B2C3D0000000000000B10E /* RestTimer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestTimer.swift; sourceTree = "<group>"; };
+		A1B2C3D0000000000000B10F /* FoodTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FoodTools.swift; sourceTree = "<group>"; };
+		A1B2C3D0000000000000B110 /* Insights.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Insights.swift; sourceTree = "<group>"; };
+		A1B2C3D0000000000000B111 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		A1B2C3D0000000000000B112 /* Version.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Version.xcconfig; sourceTree = "<group>"; };
+		A1B2C3D0000000000000B113 /* ProgramCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgramCatalog.swift; sourceTree = "<group>"; };
+		A1B2C3D0000000000000B114 /* DesignSystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesignSystem.swift; sourceTree = "<group>"; };
+		A1B2C3D0000000000000B115 /* Reminders.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Reminders.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -104,6 +127,8 @@
 			children = (
 				A1B2C3D000000000000000B0 /* AureliaApp.swift */,
 				A1B2C3D000000000000000B1 /* AppModels.swift */,
+				A1B2C3D0000000000000B114 /* DesignSystem.swift */,
+				A1B2C3D0000000000000B115 /* Reminders.swift */,
 				A1B2C3D000000000000000B5 /* Services.swift */,
 				A1B2C3D000000000000000BF /* Persistence.swift */,
 				A1B2C3D000000000000000C2 /* ExportService.swift */,
@@ -116,10 +141,15 @@
 				A1B2C3D0000000000000B106 /* SettingsView.swift */,
 				A1B2C3D0000000000000B107 /* HealthSync.swift */,
 				A1B2C3D0000000000000B108 /* DemoData.swift */,
-				A1B2C3D0000000000000B10A /* RoutineViews.swift */,
+				A1B2C3D0000000000000B116 /* RoutineViews.swift */,
+				A1B2C3D0000000000000B10A /* ImportService.swift */,
+				A1B2C3D0000000000000B10B /* FoodLibraryView.swift */,
+				A1B2C3D0000000000000B10E /* RestTimer.swift */,
+				A1B2C3D0000000000000B10F /* FoodTools.swift */,
 				A1B2C3D000000000000000B7 /* Assets.xcassets */,
 				A1B2C3D000000000000000B9 /* Info.plist */,
 				A1B2C3D000000000000000BA /* Aurelia.entitlements */,
+				A1B2C3D0000000000000B111 /* PrivacyInfo.xcprivacy */,
 			);
 			path = Aurelia;
 			sourceTree = "<group>";
@@ -130,7 +160,11 @@
 				A1B2C3D000000000000000B6 /* WellnessCore.swift */,
 				A1B2C3D000000000000000C3 /* DataExport.swift */,
 				A1B2C3D0000000000000B109 /* Presentation.swift */,
-				A1B2C3D0000000000000B10B /* Routine.swift */,
+				A1B2C3D0000000000000B117 /* Routine.swift */,
+				A1B2C3D0000000000000B10C /* ExerciseCatalog.swift */,
+				A1B2C3D0000000000000B10D /* FoodCatalog.swift */,
+				A1B2C3D0000000000000B110 /* Insights.swift */,
+				A1B2C3D0000000000000B113 /* ProgramCatalog.swift */,
 			);
 			name = WellnessCore;
 			path = Sources/WellnessCore;
@@ -148,6 +182,7 @@
 			isa = PBXGroup;
 			children = (
 				A1B2C3D000000000000000BB /* Base.xcconfig */,
+				A1B2C3D0000000000000B112 /* Version.xcconfig */,
 				A1B2C3D000000000000000BC /* Secrets.xcconfig.example */,
 			);
 			path = Config;
@@ -244,6 +279,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A1B2C3D000000000000000A7 /* Assets.xcassets in Resources */,
+				A1B2C3D0000000000000A111 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -263,6 +299,8 @@
 			files = (
 				A1B2C3D000000000000000A0 /* AureliaApp.swift in Sources */,
 				A1B2C3D000000000000000A1 /* AppModels.swift in Sources */,
+				A1B2C3D0000000000000A113 /* DesignSystem.swift in Sources */,
+				A1B2C3D0000000000000A114 /* Reminders.swift in Sources */,
 				A1B2C3D000000000000000A5 /* Services.swift in Sources */,
 				A1B2C3D000000000000000A6 /* WellnessCore.swift in Sources */,
 				A1B2C3D000000000000000A9 /* Persistence.swift in Sources */,
@@ -278,8 +316,16 @@
 				A1B2C3D0000000000000A107 /* HealthSync.swift in Sources */,
 				A1B2C3D0000000000000A108 /* DemoData.swift in Sources */,
 				A1B2C3D0000000000000A109 /* Presentation.swift in Sources */,
-				A1B2C3D0000000000000A10A /* RoutineViews.swift in Sources */,
-				A1B2C3D0000000000000A10B /* Routine.swift in Sources */,
+				A1B2C3D0000000000000A116 /* RoutineViews.swift in Sources */,
+				A1B2C3D0000000000000A117 /* Routine.swift in Sources */,
+				A1B2C3D0000000000000A10A /* ImportService.swift in Sources */,
+				A1B2C3D0000000000000A10B /* FoodLibraryView.swift in Sources */,
+				A1B2C3D0000000000000A10C /* ExerciseCatalog.swift in Sources */,
+				A1B2C3D0000000000000A10D /* FoodCatalog.swift in Sources */,
+				A1B2C3D0000000000000A10E /* RestTimer.swift in Sources */,
+				A1B2C3D0000000000000A10F /* FoodTools.swift in Sources */,
+				A1B2C3D0000000000000A110 /* Insights.swift in Sources */,
+				A1B2C3D0000000000000A112 /* ProgramCatalog.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -360,7 +406,6 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Aurelia/Aurelia.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Aurelia/Info.plist;
@@ -368,8 +413,6 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.example.Aurelia;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
@@ -387,7 +430,6 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Aurelia/Aurelia.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Aurelia/Info.plist;
@@ -395,8 +437,6 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.example.Aurelia;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
@@ -408,12 +448,11 @@
 		};
 		A1B2C3D0000000000000011E /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = A1B2C3D000000000000000BB /* Base.xcconfig */;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.example.AureliaTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				TARGETED_DEVICE_FAMILY = 1;
@@ -423,12 +462,11 @@
 		};
 		A1B2C3D0000000000000011F /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = A1B2C3D000000000000000BB /* Base.xcconfig */;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.example.AureliaTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				TARGETED_DEVICE_FAMILY = 1;

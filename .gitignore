@@ -5,5 +5,9 @@ xcuserdata/
 Config/Secrets.xcconfig
 .env
 supabase/.temp/
+# Xcode regenerates this on every open; nothing in it is source.
+*.xcodeproj/project.xcworkspace/
+# Archives and exports from release.sh
+build/
 # Routine plans hold personal health details: import them on the phone, never commit them.
 *.csv

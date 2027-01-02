@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import UIKit
 import UniformTypeIdentifiers
 
 // MARK: - Store
@@ -295,8 +296,15 @@ struct RoutineSettingsSection: View {
                  : "Columns: date, category, time_of_day, title, notes, with dates as YYYY-MM-DD. Replacing keeps the check marks of tasks whose date, category, time and title are unchanged. The routine stays on this device.")
         }
         .task { summary = RoutineStore.summary(context: context) }
-        .fileImporter(isPresented: $importing, allowedContentTypes: [.commaSeparatedText, .plainText, .text]) { result in
-            load(result)
+        // A UIKit picker in a sheet, not `.fileImporter`: Settings already has a
+        // `.fileImporter` for restoring backups, and SwiftUI honours only one of
+        // those in a view tree, so a second one would silently never open.
+        .sheet(isPresented: $importing) {
+            CSVDocumentPicker { url in
+                importing = false
+                if let url { load(.success(url)) }
+            }
+            .ignoresSafeArea()
         }
         .confirmationDialog("Remove the routine?", isPresented: $confirmRemove, titleVisibility: .visible) {
             Button("Remove routine and check marks", role: .destructive) { remove() }
@@ -336,5 +344,28 @@ struct RoutineSettingsSection: View {
             failed = true
             message = "Could not remove the routine: \(error.localizedDescription)"
         }
+    }
+}
+
+/// Picks one CSV or text file from Files. Calls back with nil on cancel.
+private struct CSVDocumentPicker: UIViewControllerRepresentable {
+    let onPick: (URL?) -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator(onPick: onPick) }
+
+    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.commaSeparatedText, .plainText, .text], asCopy: true)
+        picker.allowsMultipleSelection = false
+        picker.delegate = context.coordinator
+        return picker
+    }
+
+    func updateUIViewController(_ controller: UIDocumentPickerViewController, context: Context) {}
+
+    final class Coordinator: NSObject, UIDocumentPickerDelegate {
+        let onPick: (URL?) -> Void
+        init(onPick: @escaping (URL?) -> Void) { self.onPick = onPick }
+        func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) { onPick(urls.first) }
+        func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) { onPick(nil) }
     }
 }

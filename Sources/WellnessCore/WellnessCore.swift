@@ -8,7 +8,7 @@ public enum ActivityLevel: Double, Codable, CaseIterable, Sendable {
 }
 public enum Meal: String, Codable, CaseIterable, Sendable { case breakfast, lunch, dinner, snacks }
 
-public struct Macro: Codable, Equatable, Sendable {
+public struct Macro: Codable, Hashable, Sendable {
     public var calories: Double; public var protein: Double; public var carbs: Double; public var fat: Double
     public init(calories: Double = 0, protein: Double = 0, carbs: Double = 0, fat: Double = 0) {
         self.calories = calories; self.protein = protein; self.carbs = carbs; self.fat = fat
@@ -103,11 +103,17 @@ public struct SavedMeal: Identifiable, Codable, Equatable, Sendable {
 }
 public struct ExerciseSetRecord: Identifiable, Codable, Equatable, Sendable {
     public var id = UUID(); public var weightKG: Double; public var reps: Int
-    public init(weightKG: Double = 0, reps: Int = 0) { self.weightKG = weightKG; self.reps = reps }
+    public var completed: Bool?; public var isWarmup: Bool?; public var rpe: Int?
+    public init(weightKG: Double = 0, reps: Int = 0, completed: Bool? = nil, isWarmup: Bool? = nil, rpe: Int? = nil) {
+        self.weightKG = weightKG; self.reps = reps; self.completed = completed; self.isWarmup = isWarmup; self.rpe = rpe
+    }
 }
 public struct WorkoutExerciseRecord: Identifiable, Codable, Equatable, Sendable {
-    public var id = UUID(); public var exerciseName: String; public var sets: [ExerciseSetRecord]
-    public init(exerciseName: String, sets: [ExerciseSetRecord]) { self.exerciseName = exerciseName; self.sets = sets }
+    public var id = UUID(); public var exerciseName: String; public var sets: [ExerciseSetRecord]; public var notes: String?
+    public var supersetGroup: Int?
+    public init(exerciseName: String, sets: [ExerciseSetRecord], notes: String? = nil, supersetGroup: Int? = nil) {
+        self.exerciseName = exerciseName; self.sets = sets; self.notes = notes; self.supersetGroup = supersetGroup
+    }
 }
 public struct WorkoutTemplateValue: Identifiable, Codable, Equatable, Sendable {
     public var id = UUID(); public var name: String; public var exercises: [WorkoutExerciseRecord]

@@ -1,6 +1,15 @@
 import SwiftUI
 import SwiftData
 import Observation
+import UIKit
+
+/// Tactile confirmation for actions whose result is otherwise easy to miss.
+/// "Pressing something doesn't indicate if it worked" was a direct report.
+enum Haptics {
+    static func tap() { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
+    static func success() { UINotificationFeedbackGenerator().notificationOccurred(.success) }
+    static func warning() { UINotificationFeedbackGenerator().notificationOccurred(.warning) }
+}
 
 @main struct AureliaApp: App {
     private let container: ModelContainer
@@ -32,6 +41,8 @@ final class DemoModeController {
     private(set) var isEnabled: Bool
     /// Bumped to rebuild the demo container from scratch.
     private(set) var generation = 0
+    /// Bumped after a restore so every view re-fetches against the new rows.
+    private(set) var viewGeneration = 0
 
     private init() { isEnabled = UserDefaults.standard.bool(forKey: Self.key) }
 
@@ -47,6 +58,7 @@ final class DemoModeController {
     }
 
     func reset() { generation += 1 }
+    func rebuildViews() { viewGeneration += 1 }
 }
 
 /// Chooses between the real store and a throwaway demo store, and rebuilds the
@@ -56,15 +68,14 @@ struct ContainerSwitcher: View {
     let storeFailure: String?
     @State private var demo = DemoModeController.shared
     @State private var demoContainer: ModelContainer?
+    @AppStorage(Appearance.key) private var appearance = Appearance.system.rawValue
 
     var body: some View {
         let active = demo.isEnabled ? (demoContainer ?? real) : real
         RootView(storeFailure: demo.isEnabled ? nil : storeFailure)
             .modelContainer(active)
-            .id("\(demo.isEnabled)-\(demo.generation)-\(demoContainer == nil)")
-            // A cream and sage palette is designed for light appearance; the
-            // cards use `.background`, which went black in dark mode.
-            .preferredColorScheme(.light)
+            .id("\(demo.isEnabled)-\(demo.generation)-\(demo.viewGeneration)-\(demoContainer == nil)")
+            .preferredColorScheme((Appearance(rawValue: appearance) ?? .system).colorScheme)
             .onChange(of: demo.isEnabled, initial: true) { _, enabled in
                 if enabled && demoContainer == nil { demoContainer = Persistence.makeDemoContainer() }
             }
@@ -96,7 +107,11 @@ struct RootView: View {
             }
         }
         .tint(.sage)
-        .task { await syncHealthIfAppropriate() }
+        .overlay(alignment: .bottom) { ToastHost().padding(.bottom, 64) }
+        .task {
+            if !demo.isEnabled { await ReminderScheduler.rescheduleAll(context: context) }
+            await syncHealthIfAppropriate()
+        }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { Task { await syncHealthIfAppropriate() } }
         }
@@ -128,16 +143,32 @@ struct MainTabs: View {
 
 /// The single source of truth for the palette. Kept separate from the two
 /// extensions below so neither can resolve `Color.sage` back to itself.
+///
+/// Every colour has a light and a dark value. Dark keeps the same warmth:
+/// a deep warm grey ground, slightly lifted cards, and a lighter sage that
+/// keeps its contrast on the dark ground.
 enum Palette {
-    static let sage = Color(red: 0.38, green: 0.49, blue: 0.42)
-    static let cream = Color(red: 0.97, green: 0.95, blue: 0.91)
-    static let charcoal = Color(red: 0.18, green: 0.18, blue: 0.17)
+    private static func adaptive(light: (Double, Double, Double), dark: (Double, Double, Double)) -> Color {
+        Color(uiColor: UIColor { trait in
+            let c = trait.userInterfaceStyle == .dark ? dark : light
+            return UIColor(red: c.0, green: c.1, blue: c.2, alpha: 1)
+        })
+    }
+    static let sage = adaptive(light: (0.38, 0.49, 0.42), dark: (0.58, 0.70, 0.61))
+    static let cream = adaptive(light: (0.97, 0.95, 0.91), dark: (0.12, 0.12, 0.11))
+    static let charcoal = adaptive(light: (0.18, 0.18, 0.17), dark: (0.92, 0.91, 0.88))
+    /// The screen behind cards.
+    static let ground = adaptive(light: (0.986, 0.977, 0.960), dark: (0.09, 0.09, 0.085))
+    /// Card surface: white on light, lifted warm grey on dark.
+    static let card = adaptive(light: (1, 1, 1), dark: (0.16, 0.16, 0.15))
 }
 
 extension Color {
     static let sage = Palette.sage
     static let cream = Palette.cream
     static let charcoal = Palette.charcoal
+    static let ground = Palette.ground
+    static let card = Palette.card
 }
 
 /// Leading-dot syntax in a `ShapeStyle` position — `.foregroundStyle(.sage)`,
@@ -157,21 +188,45 @@ extension ShapeStyle where Self == Color {
 struct StoreFailureBanner: View {
     let message: String
     @State private var showDetail = false
+    @State private var confirmErase = false
+    @State private var erased = false
+    @State private var eraseError: String?
+
     var body: some View {
-        Button { showDetail.toggle() } label: {
-            VStack(alignment: .leading, spacing: 4) {
-                Label("Saved data could not be opened", systemImage: "exclamationmark.triangle.fill")
-                    .font(.subheadline.weight(.semibold))
-                Text("Anything you log now will be lost when you quit. Your existing data is still on the device — do not delete the app.")
-                    .font(.caption)
-                if showDetail { Text(message).font(.caption2.monospaced()).padding(.top, 2) }
+        VStack(alignment: .leading, spacing: 8) {
+            Button { showDetail.toggle() } label: {
+                VStack(alignment: .leading, spacing: 4) {
+                    Label(erased ? "Saved data erased" : "Saved data could not be opened", systemImage: "exclamationmark.triangle.fill")
+                        .font(.subheadline.weight(.semibold))
+                    Text(erased
+                         ? "Close Aurelia completely and open it again to start with an empty store."
+                         : "Anything you log now will be lost when you quit. Your existing data is still on the device — do not delete the app.")
+                        .font(.caption)
+                    if showDetail { Text(message).font(.caption2.monospaced()).padding(.top, 2) }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(12)
-            .background(Color.orange.opacity(0.18))
+            .buttonStyle(.plain)
+            if !erased {
+                HStack {
+                    Button("Start fresh…", role: .destructive) { confirmErase = true }
+                    Text("Deletes the unreadable database. Export a copy first if you can.").font(.caption2).foregroundStyle(.secondary)
+                }
+                .font(.caption.weight(.semibold))
+            }
+            if let eraseError { Text(eraseError).font(.caption2).foregroundStyle(.red) }
         }
-        .buttonStyle(.plain)
+        .padding(12)
+        .background(Color.orange.opacity(0.18))
         .foregroundStyle(.primary)
+        .confirmationDialog("Erase the saved database?", isPresented: $confirmErase, titleVisibility: .visible) {
+            Button("Erase and start fresh", role: .destructive) {
+                do { try Persistence.eraseStore(); erased = true; Haptics.warning() }
+                catch { eraseError = "Could not erase: \(error.localizedDescription)" }
+            }
+        } message: {
+            Text("Every workout, meal, weight and photo record in the unreadable store is deleted. Photos files stay on disk but are no longer listed. This cannot be undone.")
+        }
     }
 }
 
@@ -191,7 +246,7 @@ struct EditorialTitle: View {
     let eyebrow: String
     let title: String
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
+        VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
             Text(eyebrow.uppercased()).font(.caption.weight(.semibold)).tracking(2).foregroundStyle(.secondary)
             Text(title).font(.system(.largeTitle, design: .serif, weight: .medium))
         }
@@ -203,11 +258,11 @@ struct WellnessCard<Content: View>: View {
     @ViewBuilder var content: Content
     var body: some View {
         content
-            .padding(18)
+            .padding(Theme.Spacing.lg)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.background)
-            .clipShape(RoundedRectangle(cornerRadius: 20))
-            .shadow(color: .black.opacity(0.05), radius: 14, y: 5)
+            .background(Color.card, in: RoundedRectangle(cornerRadius: Theme.Radius.card))
+            .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card).stroke(Theme.hairline))
+            .shadow(color: Theme.Shadow.cardColor, radius: Theme.Shadow.cardRadius, y: Theme.Shadow.cardY)
     }
 }
 
@@ -223,13 +278,13 @@ struct TabScreen<Trailing: View, Content: View>: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 18) {
+            LazyVStack(spacing: Theme.Spacing.lg) {
                 HStack(alignment: .top) { EditorialTitle(eyebrow: eyebrow, title: title); trailing }
                 content
             }
-            .padding(18)
+            .padding(Theme.Spacing.lg)
         }
-        .background(Color.cream.opacity(0.45))
+        .background(Color.ground)
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(hidesNavigationBar ? .hidden : .visible, for: .navigationBar)
@@ -252,31 +307,54 @@ struct HeaderButton: View {
             Image(systemName: systemImage)
                 .font(.title3)
                 .frame(width: 44, height: 44)
-                .background(.background, in: Circle())
-                .shadow(color: .black.opacity(0.05), radius: 8, y: 3)
+                .background(Color.card, in: Circle())
+                .overlay(Circle().stroke(Theme.hairline))
+                .shadow(color: Theme.Shadow.cardColor, radius: Theme.Shadow.cardRadius, y: Theme.Shadow.cardY)
         }
         .accessibilityLabel(label)
     }
 }
 
-/// One row of the Today checklist.
+/// One row of the Today checklist. `progress` (0…1+) draws a thin bar under
+/// the detail so "how close" is visible without reading the numbers.
 struct ChecklistRow: View {
     let title: String
     let detail: String
     let done: Bool
     let icon: String
     var chevron = true
+    var progress: Double? = nil
+    var progressTint: Color = .sage
     var body: some View {
         HStack {
             Image(systemName: icon).frame(width: 30).foregroundStyle(.sage)
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 3) {
                 Text(title).font(.headline)
                 Text(detail).font(.subheadline).foregroundStyle(.secondary)
+                if let progress { ProgressBar(value: progress, tint: progressTint).padding(.top, 3) }
             }
             Spacer()
             if done { Image(systemName: "checkmark.circle.fill").foregroundStyle(.sage) }
             else if chevron { Image(systemName: "chevron.right").foregroundStyle(.secondary) }
         }
+    }
+}
+
+/// A 4-point capsule bar. Values above 1 fill the bar completely; the tint
+/// is how "over" is communicated.
+struct ProgressBar: View {
+    let value: Double
+    var tint: Color = .sage
+    var body: some View {
+        GeometryReader { proxy in
+            ZStack(alignment: .leading) {
+                Capsule().fill(tint.opacity(0.15))
+                Capsule().fill(tint).frame(width: proxy.size.width * min(1, max(0, value)))
+            }
+        }
+        .frame(height: 4)
+        .animation(.easeOut(duration: 0.3), value: value)
+        .accessibilityHidden(true)
     }
 }
 

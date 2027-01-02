@@ -8,41 +8,82 @@ and sage interface is designed as a calm daily command center — not a gamified
 
 | Layer | State | Verified how |
 |---|---|---|
-| `WellnessCore` business logic, unit handling, export format, routine CSV parser | Working | `swift test` — 44/44 pass |
+| `WellnessCore` business logic, unit handling, export format, catalogs, insights | Working | `swift test` — 52/52 pass |
 | SwiftUI app sources | Parse clean, Swift 5 mode | `swiftc -parse` on every file |
 | Xcode project, scheme, asset catalog | Present and internally consistent | reference-integrity check |
 | Simulator build | Succeeded once (before the audit rewrite) | Xcode 26 on a Mac |
 | Audit rewrite type-checked on the iOS SDK | **Not yet** | next ⌘R on the Mac |
-| Routine feature and schema V2 migration | Parse clean; parser tested against a real 2,204-task plan | first launch on the Mac — take an export first |
 
-The app has been through a full-screen audit (see [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md) for the register).
-The audit rewrote most of the view layer; it parses cleanly but the next ⌘R is its first real type check.
-Expect a round of diagnostics, as with every change so far.
+The app has been through a full-screen audit and a product-review pass (see
+[`KNOWN_ISSUES.md`](KNOWN_ISSUES.md) for the register and [`PRODUCT_REVIEW.md`](PRODUCT_REVIEW.md) for the
+walkthrough, the competitive comparison, and the fix list). Both rewrote most of the view layer; the code
+parses cleanly but the next ⌘R is its first real type check. Expect a round of diagnostics, as with every
+change so far. **This build migrates the data store to schema V5 on first launch** (V2 set logging, V3 per-exercise sets and reps, V4 supersets and Health workout import, V5 reminders).
 
 ## What is implemented
 
 - Three-step onboarding with editable evidence-informed calorie/protein suggestions, units, activity, and goals.
-- Today checklist and centralized completion score for workouts, calorie consistency (90–110%), protein,
-  steps, water, and supplements. Active calories never increase the food target.
-- Recurring workout templates with weekday assignment, exercise search/reordering, defaults, immutable
-  session copies, editable sets, extra sets/exercises, cardio details, and completion history.
-- Meal-grouped food history, cached recent/frequent foods, gram-based macro math, manual foods, USDA proxy
-  search, Open Food Facts barcode lookup, and camera scanner.
-- Historical calendar/day editing, manual weight and 90-day trend chart with goal line, private
-  three-angle photos with thumbnails, and two-date comparison.
+- Today checklist with a greeting, remaining-calorie framing, progress bars, a streak, and a centralized
+  completion score for workouts, calorie consistency (90–110%), protein, steps, water, and supplements.
+  Active calories never increase the food target. The screen rolls over at midnight.
+- Recurring workout templates with weekday assignment, exercise search/reordering, per-exercise sets and
+  rep ranges, one-tap repeat of any past session, and a built-in five-day glutes-and-posture program that
+  can be added as templates.
+- Strength sessions the way Strong and Hevy do them: last time's numbers as placeholders, tick a set to
+  complete it (adopting those numbers), a rest timer pinned to the bottom that notifies you when the phone is
+  locked, PR badges, warm-up and RPE per set, per-exercise notes, and a session summary (volume, sets,
+  live elapsed time), supersets. Finishing records the duration and tidies untouched sets. Every exercise
+  has a history chart and all-time best.
+- Meal-grouped food history with remaining-calorie framing, tap-to-edit entries, quick add, saved meals,
+  copy yesterday, add-and-log-another, cached recent/frequent foods, gram-based macro math, manual foods,
+  USDA proxy search, Open Food Facts barcode lookup, and camera scanner.
+- Historical calendar with a month summary, day editing, a week-vs-last-week card, manual weight and
+  90-day trend chart with goal line, private three-angle photos with thumbnails, comparison, and deletion.
+- Reminders: per-supplement nudges, a water schedule through the day, custom reminders, workout days (from the
+  scheduled templates), an evening log check-in, and weekly photos. Any past day's supplements and water can be
+  edited from the calendar.
 - **Apple Health sync**: steps, active and resting energy, and average heart rate are imported for the
   last 14 days on launch, on return to the foreground, and on demand. Weights logged in the app are written
-  to Health; weights recorded elsewhere (a scale) are imported for days with no manual entry.
+  to Health; weights recorded elsewhere (a scale) are imported for days with no manual entry. Workouts
+  recorded by Apple Watch or another app are imported once each, skipping any within 90 minutes of a
+  session you logged yourself.
+- Light and dark appearance (Settings → Appearance), and layouts that stack at accessibility text sizes.
 - Full unit awareness: every field and display follows the profile's imperial/metric choice.
+- One design system (`Aurelia/DesignSystem.swift`): tokens, cards, empty states, and toasts. Every action that
+  matters confirms itself, every failed save says so, and removing a food entry offers Undo.
 - **Demo mode** runs against a separate in-memory store with a generated five-week history. Your own
   records are never modified by it. Settings can also scan for — and remove — fixtures that an earlier
   build's demo mode wrote into the real database.
-- **Routine**: import a dated daily checklist from CSV (skincare, oral care, meals, cardio, check-ins…).
-  Today shows the day's progress and next task; tapping it opens the day grouped by time of day, with
-  arrows to move between days. The calendar's day detail links to the same list. Re-importing an
-  edited file keeps the check marks of unchanged tasks. See [Routine CSV](#routine-csv).
-- Versioned SwiftData schema with a migration plan, a store that never self-deletes on failure, and a
-  JSON export of every record from Settings.
+- Versioned SwiftData schema with a migration plan, a store that never self-deletes on failure, and
+  JSON **export and restore** of every record from Settings.
+- A ~190-exercise library (grouped by muscle group and equipment, including mobility and posture work,
+  with form cues and a link to a video demonstration search) and ~130 built-in food
+  staples, both kept as code and merged into the store by name on launch — so they can grow in any update
+  without touching your data. A Food Library screen lets you edit, favorite, and delete saved foods.
+
+## Keeping your data across updates
+
+Your logs live in one SwiftData database inside the app's container. They survive an update as long as:
+
+1. **The bundle identifier does not change.** iOS keys the container to it. Changing it is a different app
+   with an empty database (and the old one stays installed alongside).
+2. **You install over the top** — ⌘R from Xcode, or a rebuild after the 7-day free-team expiry. Never
+   delete the app to "reinstall cleanly"; that deletes the database and the photos.
+3. **Model changes go through the migration plan** in `Aurelia/Persistence.swift`. Schema V1 is frozen
+   there; V2 (set completion, warm-up, RPE, exercise notes), V3 (per-exercise sets and reps in templates)
+   V4 (supersets, Health workout import) and V5 (reminders) migrate from it automatically. Content that
+   only needs to grow — the exercise and food catalogs — is code, not schema, precisely so updates don't
+   migrate anything. If a store ever fails to open, the orange banner offers **Start fresh**, which erases
+   it only after you confirm; the app never deletes data on its own.
+
+Your safety net is Settings → **Export all data (JSON)**. Do it before any update that mentions a schema
+change, and occasionally otherwise. **Restore from a backup** puts a file back (replace, not merge).
+
+## Sharing it with someone else
+
+[`TESTFLIGHT.md`](TESTFLIGHT.md) walks through Apple's beta channel: one-time App Store Connect setup, then
+`./release.sh` to bump the build number, archive, and upload. Testers install from the TestFlight app with
+no Mac involved. Version and build numbers live in `Config/Version.xcconfig`.
 
 ## Requirements
 
@@ -56,9 +97,13 @@ Expect a round of diagnostics, as with every change so far.
 ## Getting it onto your iPhone
 
 1. `open Aurelia.xcodeproj`
-2. Select the blue **Aurelia** project → the **Aurelia** app target → **Signing & Capabilities**.
-3. Choose your Apple Development **Team**.
-4. Change `com.example.Aurelia` to a unique bundle identifier such as `com.yourname.Aurelia`.
+2. Copy `Config/Secrets.xcconfig.example` to `Config/Secrets.xcconfig` and set `DEVELOPMENT_TEAM` (your
+   10-character Team ID from Xcode → Settings → Accounts) and a unique `PRODUCT_BUNDLE_IDENTIFIER` such as
+   `com.yourname.Aurelia`. The file is git-ignored, so `git pull` never conflicts with your signing.
+3. Select the blue **Aurelia** project → the **Aurelia** app target → **Signing & Capabilities** and confirm
+   the Team shows as selected. (If you set it in the UI instead, Xcode writes it into `project.pbxproj` and
+   the next pull will complain — see step 2.)
+4. Apple rejects `com.example.*`, so step 2's bundle identifier is required for a device build.
 5. Confirm **HealthKit** appears under Signing & Capabilities. If Xcode shows it in red, remove it and
    re-add via **+ Capability → HealthKit**; `Aurelia/Aurelia.entitlements` already declares it.
 6. Pick an iPhone 15/16 simulator and press **⌘R** for a first smoke test. The camera and HealthKit are
@@ -73,10 +118,6 @@ Expect a round of diagnostics, as with every change so far.
 10. If you turned on demo mode in a build before September 2026, run Settings → **Your data →
     Check for old demo data** once. It finds the fixtures that build wrote into your real records and
     removes them on confirmation.
-
-11. Routine: AirDrop or save the CSV to Files on the phone, then Settings → **Routine → Import routine
-    (CSV)**. Before the first launch of the build that adds routines, run **Export all data (JSON)** on
-    the old build: it is the first real schema migration (V1 → V2).
 
 ### Free Apple ID caveats
 
@@ -141,6 +182,9 @@ ROUTINE_CSV=/path/to/plan.csv swift test --filter RoutineTests
 The routine does not change the daily completion score. That score's weights are fixed and tested, and a
 20-task checklist would swamp them.
 
+Import it under Settings → **Routine → Import routine (CSV)**, with demo mode off (demo mode uses a
+throwaway store). The routine arrives in schema V6, a lightweight V5 → V6 migration.
+
 ## Privacy and offline behavior
 
 SwiftData stores personal logs locally. Progress images are copied to the app's private Documents directory.
@@ -161,7 +205,8 @@ swift test
 
 Covers conversions, goals, no-eat-back behavior, food-by-weight macro math, completion scoring, template
 history snapshots, meal totals, trends, overrides, mocks, unit-aware display, meal inference, the JSON
-export format, the legacy demo-fixture matching, and the routine CSV parser and day ordering.
+export format, the legacy demo-fixture matching, the exercise and food catalogs, and the insight helpers
+(streaks, week windows, daily score index, pace, volume, greeting).
 
 On macOS, the app/unit build:
 
@@ -174,7 +219,8 @@ The `Aurelia` scheme is shared and committed, so this works without opening Xcod
 
 ## Known limitations / next work
 
-See [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md) — it lists what the audit fixed, what is deliberately deferred,
-and why. The short version of what is still missing: a dark-mode palette, an accessibility pass, Apple
-Watch workout import, background Health delivery, restore-from-export, saved meals, and the Swift 6
-migration.
+See [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md) — it lists what each pass fixed, what is deliberately deferred,
+and why — and [`PRODUCT_REVIEW.md`](PRODUCT_REVIEW.md) for the comparison against MyFitnessPal, Strong,
+Hevy, MacroFactor and others. The short version of what is still missing: a dark-mode palette, an
+accessibility pass with VoiceOver, Apple Watch workout import, supersets, adaptive calorie targets,
+background Health delivery, and the Swift 6 migration.

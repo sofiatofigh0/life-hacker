@@ -1,5 +1,4 @@
 import Foundation
-import HealthKit
 import Observation
 import SwiftData
 
@@ -27,14 +26,70 @@ final class HealthSync {
     private(set) var hasEverReceivedData = false
 
     static let weightSource = "Apple Health"
+    static let importWorkoutsKey = "aurelia.importHealthWorkouts"
+    private static let ignoredWorkoutsKey = "aurelia.ignoredHealthWorkouts"
     private let service = HealthKitService.shared
+
+    /// Whether Health workouts are brought into the log. On by default.
+    static var importsWorkouts: Bool {
+        UserDefaults.standard.object(forKey: importWorkoutsKey) as? Bool ?? true
+    }
+
+    /// Imported workouts the person deleted must stay deleted on the next sync.
+    static func ignoreWorkout(externalID: String) {
+        var ids = Set(UserDefaults.standard.stringArray(forKey: ignoredWorkoutsKey) ?? [])
+        ids.insert(externalID)
+        UserDefaults.standard.set(Array(ids), forKey: ignoredWorkoutsKey)
+    }
 
     var isAvailable: Bool { HealthKitService.isAvailable }
 
+    /// Plain-language state of the connection, refreshed after every attempt.
+    private(set) var diagnosis: String?
+    private(set) var permissionAsked: Bool?
+
     func requestAccessAndSync(context: ModelContext) async {
+        diagnosis = nil
         do { try await service.authorize() }
-        catch { lastError = error.localizedDescription; return }
+        catch {
+            lastError = Self.explain(error)
+            Haptics.warning()
+            await refreshDiagnosis()
+            return
+        }
         await sync(context: context)
+        await refreshDiagnosis()
+        if lastError == nil { Haptics.success() } else { Haptics.warning() }
+    }
+
+    /// Works out why Health might look "not connected" and says so.
+    func refreshDiagnosis() async {
+        let state = await service.permissionState()
+        switch state {
+        case .unavailable:
+            permissionAsked = nil
+            diagnosis = "Apple Health is not available on this device."
+        case .notAsked:
+            permissionAsked = false
+            diagnosis = "iOS never showed the Health permission sheet. This build is missing the HealthKit capability: in Xcode select the Aurelia target → Signing & Capabilities → + Capability → HealthKit, then run again."
+        case .asked:
+            permissionAsked = true
+            if lastError != nil {
+                diagnosis = nil
+            } else if !hasEverReceivedData {
+                diagnosis = "Permission was requested, but Health returned no steps, energy, heart rate or weight for the last 14 days. In the Health app, check your picture → Apps → Aurelia has the categories on, and that the iPhone is recording steps at all."
+            } else {
+                diagnosis = nil
+            }
+        }
+    }
+
+    private static func explain(_ error: Error) -> String {
+        let text = error.localizedDescription
+        if text.localizedCaseInsensitiveContains("entitlement") {
+            return "The build has no HealthKit entitlement. In Xcode: Aurelia target → Signing & Capabilities → + Capability → HealthKit."
+        }
+        return text
     }
 
     /// Imports the last `days` days (today inclusive).
@@ -68,26 +123,53 @@ final class HealthSync {
                     upsertHealthWeight(on: day, kilograms: mass.kilograms, sampleDate: mass.date, context: context)
                 }
             }
+            if Self.importsWorkouts, let start = calendar.date(byAdding: .day, value: -(days - 1), to: today) {
+                let imported = try await importWorkouts(from: start, context: context)
+                if imported > 0 { receivedAnything = true }
+            }
             try context.save()
             lastSynced = .now
             lastError = nil
             if receivedAnything { hasEverReceivedData = true }
         } catch {
-            lastError = Self.message(for: error)
+            Log.health.error("sync failed: \(error.localizedDescription, privacy: .public)")
+            lastError = error.localizedDescription
         }
     }
 
-    private static func message(for error: Error) -> String {
-        switch (error as? HKError)?.code {
-        case .errorAuthorizationNotDetermined?:
-            return "Aurelia has not been given access yet. Tap Connect Apple Health."
-        case .errorAuthorizationDenied?:
-            return "Access was turned off. Open the Health app → your profile → Apps → Aurelia and turn the categories on."
-        case .errorDatabaseInaccessible?:
-            return "Health data is locked while the phone is locked. Unlock it and tap Refresh now."
-        default:
-            return error.localizedDescription
+    // MARK: Workouts from Health
+
+    /// Brings Apple Watch / Health workouts into the log, once each.
+    ///
+    /// De-duplication rules, in order:
+    /// 1. Already imported (same Health UUID) → skip.
+    /// 2. Deleted by the person after an earlier import → skip forever.
+    /// 3. A workout logged by hand starts within 90 minutes of it → skip; the
+    ///    hand-logged session is the record and the Watch one is the same event.
+    /// Returns how many were added.
+    private func importWorkouts(from start: Date, context: ModelContext) async throws -> Int {
+        let candidates = try await service.workouts(from: start, to: .now)
+        guard !candidates.isEmpty else { return 0 }
+        let existing = (try? context.fetch(FetchDescriptor<WorkoutEntity>(predicate: #Predicate { $0.date >= start }))) ?? []
+        let importedIDs = Set(existing.compactMap(\.externalID))
+        let ignored = Set(UserDefaults.standard.stringArray(forKey: Self.ignoredWorkoutsKey) ?? [])
+        let manualDates = existing.filter { $0.externalID == nil }.map(\.date)
+        let window: TimeInterval = 90 * 60
+        var added = 0
+        for candidate in candidates where candidate.minutes >= 1 {
+            if importedIDs.contains(candidate.id) || ignored.contains(candidate.id) { continue }
+            if manualDates.contains(where: { abs($0.timeIntervalSince(candidate.start)) < window }) { continue }
+            let workout = WorkoutEntity(date: candidate.start, name: candidate.name, completed: true,
+                                        isCardio: !candidate.isStrength, durationMinutes: candidate.minutes.rounded())
+            workout.externalID = candidate.id
+            workout.distanceKM = candidate.distanceKM
+            workout.calories = candidate.calories
+            workout.averageHeartRate = try? await service.averageHeartRate(from: candidate.start, to: candidate.end)
+            workout.notes = "Recorded by \(candidate.source)"
+            context.insert(workout)
+            added += 1
         }
+        return added
     }
 
     // MARK: Upserts

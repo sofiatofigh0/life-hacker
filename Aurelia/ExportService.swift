@@ -18,7 +18,7 @@ enum ExportService {
                           activity: $0.activityRaw, units: $0.unitRaw, goal: $0.goalRaw,
                           calorieTarget: $0.calorieTarget, proteinTarget: $0.proteinTarget,
                           stepTarget: $0.stepTarget, waterTargetLiters: $0.waterTargetLiters,
-                          onboarded: $0.onboarded, demoMode: $0.demoMode)
+                          onboarded: $0.onboarded, demoMode: false)
         }
 
         let workouts = try all(WorkoutEntity.self).map { workout in
@@ -32,8 +32,10 @@ enum ExportService {
                     WorkoutExerciseRecord(
                         exerciseName: exercise.name,
                         sets: exercise.sets.sorted { $0.order < $1.order }
-                            .map { ExerciseSetRecord(weightKG: $0.weightKG, reps: $0.reps) })
-                })
+                            .map { ExerciseSetRecord(weightKG: $0.weightKG, reps: $0.reps, completed: $0.completed, isWarmup: $0.isWarmup, rpe: $0.rpe) },
+                        notes: exercise.notes, supersetGroup: exercise.supersetGroup == 0 ? nil : exercise.supersetGroup)
+                },
+                externalID: workout.externalID)
         }
 
         return AureliaExport(
@@ -41,7 +43,7 @@ enum ExportService {
             profile: profile,
             templates: try all(TemplateEntity.self).map {
                 TemplateRecord(name: $0.name, weekday: $0.weekday, exerciseNames: $0.exerciseNames,
-                               defaultSets: $0.defaultSets, repRange: $0.repRange)
+                               defaultSets: $0.defaultSets, repRange: $0.repRange, setCounts: $0.setCounts, repRanges: $0.repRanges)
             },
             workouts: workouts,
             foods: try all(FoodEntity.self).map {
@@ -68,6 +70,13 @@ enum ExportService {
             },
             photoSets: try all(PhotoSetEntity.self).map {
                 PhotoSetRecord(date: $0.date, front: $0.front, side: $0.side, back: $0.back, isDemo: $0.isDemo)
+            },
+            customExercises: try all(ExerciseEntity.self).filter(\.isCustom).map {
+                CustomExerciseRecord(name: $0.name, summary: $0.summary, tips: $0.tips.components(separatedBy: "\n"))
+            },
+            reminders: try all(ReminderEntity.self).map {
+                ReminderRecord(title: $0.title, kind: $0.kind, minutesOfDay: $0.minutesOfDay, endMinutesOfDay: $0.endMinutesOfDay,
+                               intervalMinutes: $0.intervalMinutes, weekdays: $0.weekdays, enabled: $0.enabled)
             },
             routineItems: try all(RoutineItemEntity.self)
                 .sorted { ($0.day, $0.order) < ($1.day, $1.order) }

@@ -101,32 +101,42 @@ public enum LegacyDemoFixtures {
     public static let workoutExercise = "Hip Thrust"
     public static let workoutReps = 10
 
+    // The seeder's formulas, one per line with explicit types. Folding these into
+    // `map` closures made Xcode's type checker time out ("unable to type-check
+    // this expression in reasonable time").
+    static func fixtureSteps(offset: Int) -> Double {
+        let scaled: Int = abs(offset * 379) % 6000
+        return Double(7000 + scaled)
+    }
+    static func fixtureActiveCalories(offset: Int) -> Double {
+        let scaled: Int = abs(offset * 31) % 350
+        return Double(250 + scaled)
+    }
+    static func fixtureWaterLiters(offset: Int) -> Double {
+        let tenths: Int = 14 + abs(offset) % 8
+        return Double(tenths) / 10.0
+    }
+    static func fixtureWeightKG(offset: Int) -> Double {
+        let drift: Double = Double(offset) * 0.035
+        return 70.0 + drift
+    }
+
     /// (steps, activeCalories) for each of the 36 seeded days.
-    /// Written as explicit steps: as one expression, the mixed Int and Double
-    /// arithmetic is too slow for Xcode's type checker and fails the build.
     public static let activityPairs: Set<ActivityPair> = {
         var pairs = Set<ActivityPair>()
         for offset in -35...0 {
-            let steps: Int = 7000 + abs(offset * 379) % 6000
-            let active: Int = 250 + abs(offset * 31) % 350
-            pairs.insert(ActivityPair(steps: Double(steps), activeCalories: Double(active)))
+            pairs.insert(ActivityPair(steps: fixtureSteps(offset: offset), activeCalories: fixtureActiveCalories(offset: offset)))
         }
         return pairs
     }()
     public static let waterLiters: Set<Double> = {
         var liters = Set<Double>()
-        for offset in -35...0 {
-            let tenths: Int = 14 + abs(offset) % 8
-            liters.insert(Double(tenths) / 10)
-        }
+        for offset in -35...0 { liters.insert(fixtureWaterLiters(offset: offset)) }
         return liters
     }()
     public static let weightsKG: [Double] = {
         var weights: [Double] = []
-        for offset in -35...0 {
-            let delta: Double = Double(offset) * 0.035
-            weights.append(70 + delta)
-        }
+        for offset in -35...0 { weights.append(fixtureWeightKG(offset: offset)) }
         return weights
     }()
 
