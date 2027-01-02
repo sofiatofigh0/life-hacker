@@ -1,6 +1,5 @@
 import SwiftUI
 import SwiftData
-import UIKit
 import UniformTypeIdentifiers
 
 // MARK: - Store
@@ -266,11 +265,24 @@ struct RoutineDaySection: View {
 // MARK: - Settings
 
 /// Import, replace, or remove the routine.
+///
+/// The file picker belongs to `SettingsView`: it owns the screen's single
+/// `.fileImporter` (also used for restoring backups) and hands the chosen file
+/// back through `pickedFile`. A second picker of our own, in a sheet hung off
+/// this Section, opened Files and closed it again at once on device.
+///
+/// Modifiers on a `Section` in a `Form` are applied to every row in it, so the
+/// ones here sit on the single import button instead: on the Section, a
+/// dialog or an import would run once per row.
 struct RoutineSettingsSection: View {
+    /// Asks Settings to open the file picker for a routine CSV.
+    let pickFile: () -> Void
+    /// The file Settings' picker returned. Cleared once read.
+    @Binding var pickedFile: URL?
+
     @Environment(\.modelContext) private var context
     @State private var demo = DemoModeController.shared
     @State private var summary: RoutineStore.Summary?
-    @State private var importing = false
     @State private var confirmRemove = false
     @State private var message: String?
     @State private var failed = false
@@ -280,10 +292,23 @@ struct RoutineSettingsSection: View {
             if let summary {
                 LabeledContent("Tasks", value: summary.tasks.formatted())
                 LabeledContent("Dates", value: summary.span)
-                Button { importing = true } label: { Label("Replace from CSV", systemImage: "square.and.arrow.down") }
+            }
+            Button(action: pickFile) {
+                Label(summary == nil ? "Import routine (CSV)" : "Replace from CSV", systemImage: "square.and.arrow.down")
+            }
+            .task { summary = RoutineStore.summary(context: context) }
+            .onChange(of: pickedFile) { _, url in
+                guard let url else { return }
+                pickedFile = nil
+                load(.success(url))
+            }
+            if summary != nil {
                 Button("Remove routine", role: .destructive) { confirmRemove = true }
-            } else {
-                Button { importing = true } label: { Label("Import routine (CSV)", systemImage: "square.and.arrow.down") }
+                    .confirmationDialog("Remove the routine?", isPresented: $confirmRemove, titleVisibility: .visible) {
+                        Button("Remove routine and check marks", role: .destructive) { remove() }
+                    } message: {
+                        Text("Workouts, food, and your other logs are not affected.")
+                    }
             }
             if let message {
                 Text(message).font(.footnote).foregroundStyle(failed ? Color.red : Color.secondary)
@@ -294,22 +319,6 @@ struct RoutineSettingsSection: View {
             Text(demo.isEnabled
                  ? "Demo mode is on, so an import goes into the throwaway demo store and disappears when demo mode is turned off."
                  : "Columns: date, category, time_of_day, title, notes, with dates as YYYY-MM-DD. Replacing keeps the check marks of tasks whose date, category, time and title are unchanged. The routine stays on this device.")
-        }
-        .task { summary = RoutineStore.summary(context: context) }
-        // A UIKit picker in a sheet, not `.fileImporter`: Settings already has a
-        // `.fileImporter` for restoring backups, and SwiftUI honours only one of
-        // those in a view tree, so a second one would silently never open.
-        .sheet(isPresented: $importing) {
-            CSVDocumentPicker { url in
-                importing = false
-                if let url { load(.success(url)) }
-            }
-            .ignoresSafeArea()
-        }
-        .confirmationDialog("Remove the routine?", isPresented: $confirmRemove, titleVisibility: .visible) {
-            Button("Remove routine and check marks", role: .destructive) { remove() }
-        } message: {
-            Text("Workouts, food, and your other logs are not affected.")
         }
     }
 
@@ -344,28 +353,5 @@ struct RoutineSettingsSection: View {
             failed = true
             message = "Could not remove the routine: \(error.localizedDescription)"
         }
-    }
-}
-
-/// Picks one CSV or text file from Files. Calls back with nil on cancel.
-private struct CSVDocumentPicker: UIViewControllerRepresentable {
-    let onPick: (URL?) -> Void
-
-    func makeCoordinator() -> Coordinator { Coordinator(onPick: onPick) }
-
-    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
-        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.commaSeparatedText, .plainText, .text], asCopy: true)
-        picker.allowsMultipleSelection = false
-        picker.delegate = context.coordinator
-        return picker
-    }
-
-    func updateUIViewController(_ controller: UIDocumentPickerViewController, context: Context) {}
-
-    final class Coordinator: NSObject, UIDocumentPickerDelegate {
-        let onPick: (URL?) -> Void
-        init(onPick: @escaping (URL?) -> Void) { self.onPick = onPick }
-        func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) { onPick(urls.first) }
-        func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) { onPick(nil) }
     }
 }

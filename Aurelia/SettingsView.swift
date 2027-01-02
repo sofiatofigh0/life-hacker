@@ -42,6 +42,10 @@ struct SettingsView: View {
     @State private var cleanupReport: DemoCleanup.Report?
     @State private var cleanupResult: String?
     @State private var showImporter = false
+    /// What the single file picker is open for. Settings has one `.fileImporter`
+    /// for both: SwiftUI does not reliably show a second one in the same screen.
+    @State private var importing: FileImportPurpose = .backup
+    @State private var routineFile: URL?
     @State private var pendingRestore: AureliaExport?
     @State private var restoreMessage: String?
 
@@ -61,7 +65,7 @@ struct SettingsView: View {
             goalSection
             profileSection
             supplementsSection
-            RoutineSettingsSection()
+            RoutineSettingsSection(pickFile: { importing = .routine; showImporter = true }, pickedFile: $routineFile)
             trainingSection
             healthSection
             remindersSection
@@ -82,7 +86,14 @@ struct SettingsView: View {
         .navigationTitle("Settings")
         .toolbar { Button("Done") { context.commit(); dismiss() } }
         .sheet(item: $exportFile) { file in ShareSheet(url: file.url) }
-        .fileImporter(isPresented: $showImporter, allowedContentTypes: [.json]) { result in
+        .fileImporter(isPresented: $showImporter, allowedContentTypes: importing.contentTypes) { result in
+            if importing == .routine {
+                switch result {
+                case .success(let url): routineFile = url
+                case .failure(let error): restoreMessage = error.localizedDescription
+                }
+                return
+            }
             switch result {
             case .success(let url):
                 do { pendingRestore = try ImportService.preview(url: url) }
@@ -315,7 +326,7 @@ struct SettingsView: View {
             Button { export() } label: { Label("Export all data (JSON)", systemImage: "square.and.arrow.up") }
             if let exportError { Text(exportError).font(.footnote).foregroundStyle(.red) }
             if !demo.isEnabled {
-                Button { showImporter = true } label: { Label("Restore from a backup…", systemImage: "square.and.arrow.down") }
+                Button { importing = .backup; showImporter = true } label: { Label("Restore from a backup…", systemImage: "square.and.arrow.down") }
                 if let restoreMessage { Text(restoreMessage).font(.footnote).foregroundStyle(.secondary) }
             }
             if !demo.isEnabled {
@@ -410,6 +421,18 @@ struct SettingsView: View {
             ToastCenter.shared.show(cleanupResult ?? "Done")
         } catch {
             cleanupResult = "Could not remove demo data: \(error.localizedDescription)"
+        }
+    }
+}
+
+/// Which file Settings' one picker is choosing.
+enum FileImportPurpose {
+    case backup, routine
+
+    var contentTypes: [UTType] {
+        switch self {
+        case .backup: [.json]
+        case .routine: [.commaSeparatedText, .plainText, .text]
         }
     }
 }
